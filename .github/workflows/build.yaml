@@ -13,6 +13,9 @@ on:
       - '**/*.md'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   call:
-    uses: jellyfin/jellyfin-meta-plugins/.github/workflows/build.yaml@master
+    uses: jellyfin/jellyfin-meta-plugins/.github/workflows/build.yaml@88c3219ce7ff88b3ffadf8606ce59a443f192455 # master
