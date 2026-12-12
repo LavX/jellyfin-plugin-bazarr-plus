@@ -2,6 +2,14 @@ const BazarrPlusConfig = {
     pluginUniqueId: '3e94f7ec-acca-42b4-ac3b-15a8cf446ba9'
 };
 
+function stripTrailingSlashes(value) {
+    let end = value.length;
+    while (end > 0 && value.charAt(end - 1) === '/') {
+        end -= 1;
+    }
+    return value.slice(0, end);
+}
+
 export default function (view, params) {
     view.addEventListener('viewshow', function () {
         Dashboard.showLoadingMsg();
@@ -22,7 +30,7 @@ export default function (view, params) {
         Dashboard.showLoadingMsg();
         const form = this;
         ApiClient.getPluginConfiguration(BazarrPlusConfig.pluginUniqueId).then(function (config) {
-            const url = form.querySelector('#BazarrUrl').value.trim().replace(/\/+$/, '');
+            const url = stripTrailingSlashes(form.querySelector('#BazarrUrl').value.trim());
             const token = form.querySelector('#BazarrToken').value.trim();
 
             if (!url || !token) {

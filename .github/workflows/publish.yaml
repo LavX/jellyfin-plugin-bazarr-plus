@@ -10,54 +10,68 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       artifact_path: ${{ steps.jprm.outputs.artifact }}
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 9.0.x
       - name: Build plugin via JPRM
         id: jprm
-        uses: oddstr13/jellyfin-plugin-repository-manager@v1.1.1
+        uses: oddstr13/jellyfin-plugin-repository-manager@9497a0a499416cc572ed2e07a391d9f943a37b4d # v1.1.1
         with:
           dotnet-target: net9.0
           version: ${{ env.TAG }}
       - name: Attach zip to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$TAG" "${{ steps.jprm.outputs.artifact }}" --clobber --repo "${{ github.repository }}"
+          ARTIFACT_PATH: ${{ steps.jprm.outputs.artifact }}
+        run: gh release upload "$TAG" "$ARTIFACT_PATH" --clobber --repo "$GITHUB_REPOSITORY"
 
   publish-manifest:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
     steps:
+      - name: Checkout workflow lockfile
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: workflow-config
+          sparse-checkout: .github
+          persist-credentials: false
       - name: Checkout gh-pages branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: gh-pages
           path: gh-pages
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
       - name: Install JPRM
-        run: pip install "git+https://github.com/oddstr13/jellyfin-plugin-repository-manager.git@v1.1.1"
+        run: |
+          pip install --only-binary :all: --require-hashes -r workflow-config/.github/jprm-requirements.txt
       - name: Download release zip
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir zip
-          gh release download "$TAG" --repo "${{ github.repository }}" --pattern '*.zip' --dir zip
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir zip
       - name: Initialize manifest if missing
         working-directory: gh-pages
         run: |
@@ -67,7 +81,7 @@ jobs:
         run: |
           ZIP=$(ls ../zip/*.zip | head -1)
           ZIP_NAME=$(basename "$ZIP")
-          PLUGIN_URL="https://github.com/${{ github.repository }}/releases/download/$TAG/$ZIP_NAME"
+          PLUGIN_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIP_NAME"
           jprm --verbosity=debug repo add \
             --url "$PAGES_URL" \
             --plugin-url "$PLUGIN_URL" \
@@ -81,6 +95,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "manifest.json unchanged; skipping commit"
           else
-            git commit -m "publish: ${{ env.TAG }}"
+            git commit -m "publish: $TAG"
             git push
           fi

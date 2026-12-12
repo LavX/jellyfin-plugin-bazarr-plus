@@ -13,8 +13,15 @@ on:
     - cron: '24 2 * * 4'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   call:
-    uses: jellyfin/jellyfin-meta-plugins/.github/workflows/scan-codeql.yaml@master
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: jellyfin/jellyfin-meta-plugins/.github/workflows/scan-codeql.yaml@88c3219ce7ff88b3ffadf8606ce59a443f192455 # master
     with:
       repository-name: LavX/jellyfin-plugin-bazarr-plus

@@ -5,8 +5,14 @@ on:
     - cron: '0 0 1 * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   call:
-    uses: jellyfin/jellyfin-meta-plugins/.github/workflows/sync-labels.yaml@master
+    permissions:
+      contents: read
+      issues: write
+    uses: jellyfin/jellyfin-meta-plugins/.github/workflows/sync-labels.yaml@88c3219ce7ff88b3ffadf8606ce59a443f192455 # master
     secrets:
       token: ${{ secrets.GITHUB_TOKEN }}
